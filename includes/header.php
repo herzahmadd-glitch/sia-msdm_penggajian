@@ -13,7 +13,7 @@ $periode_header = namaPeriode(periodeAktif());
     <title>SIA MBR — Siklus Penggajian (Payroll)</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
-    <link href="assets/css/style.css" rel="stylesheet">
+    <link href="assets/css/style.css?v=20261208" rel="stylesheet">
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='24' fill='%230f766e'/%3E%3Cpath d='M60 18 C60 18 28 54 28 77 C28 94.7 42.3 109 60 109 C77.7 109 92 94.7 92 77 C92 54 60 18 60 18 Z' fill='%23ffffff'/%3E%3Crect x='42' y='76' width='8' height='16' rx='1.5' fill='%230f766e'/%3E%3Crect x='56' y='66' width='8' height='26' rx='1.5' fill='%230f766e'/%3E%3Crect x='70' y='55' width='8' height='37' rx='1.5' fill='%230f766e'/%3E%3C/svg%3E">
 </head>
 <body>
