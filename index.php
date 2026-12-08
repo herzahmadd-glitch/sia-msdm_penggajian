@@ -1,18 +1,27 @@
 <?php
 require_once 'config/koneksi.php';
 
-$tot_karyawan = val("SELECT COUNT(*) FROM karyawan WHERE status='Aktif'");
-$tot_tkl      = val("SELECT COUNT(*) FROM karyawan WHERE jenis_pegawai='TKL' AND status='Aktif'");
+$ringkas_karyawan = row("SELECT COUNT(*) AS total,
+    COALESCE(SUM(jenis_pegawai='TKL'),0) AS tkl
+    FROM karyawan WHERE status='Aktif'");
+$tot_karyawan = (int)($ringkas_karyawan['total'] ?? 0);
+$tot_tkl      = (int)($ringkas_karyawan['tkl'] ?? 0);
 $tot_tetap    = $tot_karyawan - $tot_tkl;
 $per          = periodeAktif();
 $periode_sekarang = namaPeriode($per);
 $dg           = $per ? dokumenPeriode($per['id_periode']) : null; // Dashboard hanya membaca; sinkronisasi dilakukan pada proses penggajian.
 $biaya        = $dg ? distribusiBiaya($dg['id_daftar_gaji']) : ['btkl' => 0, 'bop' => 0, 'adm' => 0];
 $total_biaya  = array_sum($biaya);
-$jg           = $dg ? row("SELECT status FROM jurnal_gaji WHERE id_daftar_gaji=? ORDER BY id_jurnal DESC LIMIT 1", [$dg['id_daftar_gaji']]) : null; // Hindari membangun ulang jurnal setiap dashboard dibuka.
+$status_dokumen = $dg ? row("SELECT
+    (SELECT status FROM jurnal_gaji WHERE id_daftar_gaji=? ORDER BY id_jurnal DESC LIMIT 1) AS jurnal,
+    (SELECT status FROM pembayaran_gaji WHERE id_daftar_gaji=? ORDER BY id_pembayaran DESC LIMIT 1) AS pembayaran",
+    [$dg['id_daftar_gaji'], $dg['id_daftar_gaji']]) : null; // Baca status tanpa membangun ulang jurnal.
+$jg = $status_dokumen && $status_dokumen['jurnal'] !== null
+    ? ['status' => $status_dokumen['jurnal']] : null;
 $rentang      = [$per['tanggal_mulai'] ?? date('Y-m-01'), $per['tanggal_akhir'] ?? date('Y-m-t')];
 $jml_hadir    = val("SELECT (SELECT COUNT(*) FROM absensi WHERE tanggal BETWEEN ? AND ?) + (SELECT COUNT(*) FROM jam_kerja_tkl WHERE tanggal BETWEEN ? AND ?)", array_merge($rentang, $rentang));
-$bayar        = $dg ? row("SELECT status FROM pembayaran_gaji WHERE id_daftar_gaji=? ORDER BY id_pembayaran DESC LIMIT 1", [$dg['id_daftar_gaji']]) : null;
+$bayar = $status_dokumen && $status_dokumen['pembayaran'] !== null
+    ? ['status' => $status_dokumen['pembayaran']] : null;
 $tahapan = [
     'Rekap Absensi & TKL'       => $jml_hadir ? "$jml_hadir data" : 'Belum ada',
     'Daftar Gaji'               => $dg['status'] ?? 'Belum dibuat',
