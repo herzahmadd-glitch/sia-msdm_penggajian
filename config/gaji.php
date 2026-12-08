@@ -2,9 +2,15 @@
 // Mesin hitung & sinkronisasi: dipakai bersama oleh semua halaman.
 
 function periodeAktif() {
-    return row("SELECT * FROM periode_gaji WHERE status='Berjalan' AND CURDATE() BETWEEN tanggal_mulai AND tanggal_akhir LIMIT 1")
-        ?: row("SELECT * FROM periode_gaji WHERE status='Berjalan' ORDER BY tahun DESC, bulan DESC LIMIT 1")
-        ?: row("SELECT * FROM periode_gaji ORDER BY tahun DESC, bulan DESC LIMIT 1");
+    // Satu query dengan prioritas yang sama: periode berjalan saat ini,
+    // lalu periode berstatus Berjalan terbaru, lalu periode terbaru.
+    return row("SELECT * FROM periode_gaji
+                ORDER BY CASE
+                    WHEN status='Berjalan' AND CURDATE() BETWEEN tanggal_mulai AND tanggal_akhir THEN 0
+                    WHEN status='Berjalan' THEN 1
+                    ELSE 2
+                END, tahun DESC, bulan DESC
+                LIMIT 1");
 }
 function ambilDokumen($id) {
     return row("SELECT d.*, p.bulan, p.tahun, p.tanggal_mulai, p.tanggal_akhir, p.tanggal_bayar
@@ -130,14 +136,23 @@ function sinkronDokumen($id) {
 
 // Distribusi biaya berdasarkan jenis pegawai & departemen
 function distribusiBiaya($id_dg) {
-    $hasil = ['btkl' => 0, 'bop' => 0, 'adm' => 0];
-    foreach (rows("SELECT k.jenis_pegawai, j.departemen, dt.bruto - dt.potongan_lain AS biaya
-                   FROM detail_gaji dt JOIN karyawan k USING(id_karyawan) JOIN jabatan j USING(id_jabatan)
-                   WHERE dt.id_daftar_gaji=?", [$id_dg]) as $r) {
-        $kunci = $r['jenis_pegawai'] === 'TKL' ? 'btkl' : (in_array($r['departemen'], DEPARTEMEN_PABRIK) ? 'bop' : 'adm');
-        $hasil[$kunci] += $r['biaya'];
-    }
-    return $hasil;
+    // Agregasi dilakukan di database agar tidak mengambil seluruh rincian gaji ke PHP.
+    $r = row("SELECT
+                COALESCE(SUM(CASE WHEN k.jenis_pegawai='TKL'
+                    THEN dt.bruto - dt.potongan_lain ELSE 0 END),0) AS btkl,
+                COALESCE(SUM(CASE WHEN k.jenis_pegawai<>'TKL' AND j.departemen IN ('Produksi','QC')
+                    THEN dt.bruto - dt.potongan_lain ELSE 0 END),0) AS bop,
+                COALESCE(SUM(CASE WHEN k.jenis_pegawai<>'TKL' AND (j.departemen NOT IN ('Produksi','QC') OR j.departemen IS NULL)
+                    THEN dt.bruto - dt.potongan_lain ELSE 0 END),0) AS adm
+              FROM detail_gaji dt
+              JOIN karyawan k USING(id_karyawan)
+              LEFT JOIN jabatan j USING(id_jabatan)
+              WHERE dt.id_daftar_gaji=?", [$id_dg]);
+    return [
+        'btkl' => (float)($r['btkl'] ?? 0),
+        'bop' => (float)($r['bop'] ?? 0),
+        'adm' => (float)($r['adm'] ?? 0),
+    ];
 }
 const LABEL_BIAYA = ['btkl' => 'BTKL → Barang Dalam Proses', 'bop' => 'Biaya Overhead Pabrik', 'adm' => 'Beban Gaji Administrasi'];
 
