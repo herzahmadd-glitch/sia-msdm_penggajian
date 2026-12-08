@@ -2,10 +2,12 @@
 date_default_timezone_set('Asia/Jakarta');
 session_start();
 
-$host = "localhost";
-$user = "root";
-$pass = "";
-$db   = "sia_mbr_payroll";
+$host = getenv('DB_HOST') ?: 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com';
+$port = (int)(getenv('DB_PORT') ?: 4000);
+$user = getenv('DB_USER') ?: '2Ht2beRAvcc2Rt3.root';
+$pass = getenv('DB_PASS') ?: '4AK9k0tXFFouVQMI';
+$db   = getenv('DB_NAME') ?: 'sia_mbr_payroll';
+$ca   = getenv('DB_CA') ?: null; // opsional: path file cert.pem jika ingin verifikasi CA eksplisit
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -16,7 +18,16 @@ set_exception_handler(function ($e) {
         . htmlspecialchars($e->getMessage()) . '</p><p><a href="javascript:history.back()">Kembali</a></p></div>';
 });
 
-$conn = mysqli_connect($host, $user, $pass, $db);
+$conn = mysqli_init();
+if (!$conn) {
+    throw new RuntimeException('Gagal menginisialisasi koneksi MySQLi.');
+}
+
+// TiDB Cloud mewajibkan koneksi TLS/SSL
+if ($ca && file_exists($ca)) {
+    mysqli_ssl_set($conn, null, null, $ca, null, null);
+}
+mysqli_real_connect($conn, $host, $user, $pass, $db, $port, null, MYSQLI_CLIENT_SSL);
 mysqli_set_charset($conn, 'utf8mb4');
 
 // ---------- Query dengan parameter ----------
