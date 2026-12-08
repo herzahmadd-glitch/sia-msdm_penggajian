@@ -18,7 +18,8 @@ $periode_header = namaPeriode(periodeAktif());
 </head>
 <body>
 <div id="topProgressBar" style="position:fixed;top:0;left:0;height:3px;width:0;background:#2dd4bf;z-index:2000;transition:width .25s ease,opacity .2s ease;opacity:0;pointer-events:none;"></div>
-<div class="d-flex">
+<div class="d-flex" id="appShell">
+    <div class="mobile-menu-backdrop" id="mobileMenuBackdrop" aria-hidden="true"></div>
     <!-- Sidebar 11 Menu -->
     <aside class="sidebar-mbr no-print">
         <div>
@@ -86,6 +87,7 @@ $periode_header = namaPeriode(periodeAktif());
     <div class="flex-grow-1 d-flex flex-column min-vh-100">
         <header class="topbar-mbr no-print">
             <div>
+                <button type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Buka menu" aria-expanded="false"><i class="bi bi-list fs-4"></i></button>
                 <span class="badge bg-light bg-opacity-10 text-white border border-white border-opacity-25 px-3 py-1 rounded-pill">
                     Database: <strong>sia_mbr_payroll</strong> &bull; Periode Aktif: <?= e($periode_header) ?>
                 </span>
@@ -139,6 +141,26 @@ $periode_header = namaPeriode(periodeAktif());
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const bar = document.getElementById('topProgressBar');
+    const sidebar = document.querySelector('.sidebar-mbr');
+    const menuToggle = document.getElementById('mobileMenuToggle');
+    const menuBackdrop = document.getElementById('mobileMenuBackdrop');
+    function setMobileMenu(open) {
+        if (!sidebar || !menuBackdrop || !menuToggle) return;
+        sidebar.classList.toggle('is-open', open);
+        menuBackdrop.classList.toggle('is-open', open);
+        menuToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+    }
+    if (menuToggle) menuToggle.addEventListener('click', function () {
+        setMobileMenu(!sidebar.classList.contains('is-open'));
+    });
+    if (menuBackdrop) menuBackdrop.addEventListener('click', function () { setMobileMenu(false); });
+    if (sidebar) sidebar.querySelectorAll('a[href]').forEach(function (link) {
+        link.addEventListener('click', function () { setMobileMenu(false); });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') setMobileMenu(false);
+    });
     if (bar) {
         document.addEventListener('click', function (e) {
             const link = e.target.closest('a[href]');
