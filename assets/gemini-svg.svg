@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
+  <rect width="360" height="360" rx="28" fill="#1b2b2c" />
+
+  
+  <rect x="105" y="42" width="150" height="150" rx="22" fill="#0f766e" />
+
+  
+  <path d="M180 62 C180 62 136 112 136 144 C136 168.3 155.7 188 180 188 C204.3 188 224 168.3 224 144 C224 112 180 62 180 62 Z" fill="#ffffff" />
+
+  
+  <rect x="155" y="143" width="10" height="22" rx="2" fill="#0f766e" />
+  <rect x="175" y="130" width="10" height="35" rx="2" fill="#0f766e" />
+  <rect x="195" y="116" width="10" height="49" rx="2" fill="#0f766e" />
+
+  
+  <text x="180" y="255" text-anchor="middle" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, sans-serif" font-size="44" font-weight="800" letter-spacing="-0.5">
+    <tspan fill="#ffffff">Mulia</tspan><tspan fill="#5eead4">Flow</tspan>
+  </text>
+</svg>
