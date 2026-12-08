@@ -146,7 +146,7 @@ function distribusiBiaya($id_dg) {
                     THEN dt.bruto - dt.potongan_lain ELSE 0 END),0) AS adm
               FROM detail_gaji dt
               JOIN karyawan k USING(id_karyawan)
-              LEFT JOIN jabatan j USING(id_jabatan)
+              JOIN jabatan j USING(id_jabatan)
               WHERE dt.id_daftar_gaji=?", [$id_dg]);
     return [
         'btkl' => (float)($r['btkl'] ?? 0),
