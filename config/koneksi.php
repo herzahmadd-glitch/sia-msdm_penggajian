@@ -2,12 +2,29 @@
 date_default_timezone_set('Asia/Jakarta');
 session_start();
 
-$host = getenv('DB_HOST') ?: 'gateway01.ap-southeast-1.prod.aws.tidbcloud.com';
-$port = (int)(getenv('DB_PORT') ?: 4000);
-$user = getenv('DB_USER') ?: '2Ht2beRAvcc2Rt3.root';
-$pass = getenv('DB_PASS') ?: '4AK9k0tXFFouVQMI';
-$db   = getenv('DB_NAME') ?: 'sia_mbr_payroll';
-$ca   = getenv('DB_CA') ?: null; // opsional: path file cert.pem jika ingin verifikasi CA eksplisit
+$databaseUrl = trim((string)getenv('DATABASE_URL'));
+if ($databaseUrl !== '') {
+    $dbParts = parse_url($databaseUrl);
+    if (!$dbParts || empty($dbParts['host']) || empty($dbParts['user']) || empty($dbParts['path'])) {
+        throw new RuntimeException('DATABASE_URL tidak valid. Periksa Environment Variables Vercel.');
+    }
+    $host = $dbParts['host'];
+    $port = (int)($dbParts['port'] ?? 4000);
+    $user = rawurldecode($dbParts['user']);
+    $pass = rawurldecode($dbParts['pass'] ?? '');
+    $db   = ltrim($dbParts['path'], '/');
+} else {
+    // Alternatif untuk deployment yang memakai variabel terpisah.
+    $host = getenv('DB_HOST') ?: '';
+    $port = (int)(getenv('DB_PORT') ?: 4000);
+    $user = getenv('DB_USER') ?: '';
+    $pass = getenv('DB_PASS') ?: '';
+    $db   = getenv('DB_NAME') ?: 'sia_mbr_payroll';
+}
+if ($host === '' || $user === '' || $db === '') {
+    throw new RuntimeException('Konfigurasi database belum lengkap. Atur DATABASE_URL atau DB_HOST/DB_USER/DB_PASS di Environment Variables.');
+}
+$ca = getenv('DB_CA') ?: null; // opsional: path file cert.pem jika ingin verifikasi CA eksplisit
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
