@@ -6,10 +6,10 @@ $tot_tkl      = val("SELECT COUNT(*) FROM karyawan WHERE jenis_pegawai='TKL' AND
 $tot_tetap    = $tot_karyawan - $tot_tkl;
 $per          = periodeAktif();
 $periode_sekarang = namaPeriode($per);
-$dg           = dokumenAktif();
+$dg           = $per ? dokumenPeriode($per['id_periode']) : null; // Dashboard hanya membaca; sinkronisasi dilakukan pada proses penggajian.
 $biaya        = $dg ? distribusiBiaya($dg['id_daftar_gaji']) : ['btkl' => 0, 'bop' => 0, 'adm' => 0];
 $total_biaya  = array_sum($biaya);
-$jg           = sinkronJurnal($dg);
+$jg           = $dg ? row("SELECT status FROM jurnal_gaji WHERE id_daftar_gaji=? ORDER BY id_jurnal DESC LIMIT 1", [$dg['id_daftar_gaji']]) : null; // Hindari membangun ulang jurnal setiap dashboard dibuka.
 $rentang      = [$per['tanggal_mulai'] ?? date('Y-m-01'), $per['tanggal_akhir'] ?? date('Y-m-t')];
 $jml_hadir    = val("SELECT (SELECT COUNT(*) FROM absensi WHERE tanggal BETWEEN ? AND ?) + (SELECT COUNT(*) FROM jam_kerja_tkl WHERE tanggal BETWEEN ? AND ?)", array_merge($rentang, $rentang));
 $bayar        = $dg ? row("SELECT status FROM pembayaran_gaji WHERE id_daftar_gaji=? ORDER BY id_pembayaran DESC LIMIT 1", [$dg['id_daftar_gaji']]) : null;
@@ -115,7 +115,7 @@ include 'includes/header.php';
                 </tr>
             </thead>
             <tbody>
-            <?php $antre = antreanPersetujuan(); foreach ($antre as $w): ?>
+            <?php $antre = $antrean ?? antreanPersetujuan(); foreach ($antre as $w): ?>
                 <tr>
                     <td class="fw-bold"><?= e($w['no']) ?></td><td><?= e($w['jenis']) ?></td><td>Staff MSDM</td>
                     <td><?= tglId($w['tanggal']) ?></td><td class="fw-bold"><?= formatRp($w['total']) ?></td>
