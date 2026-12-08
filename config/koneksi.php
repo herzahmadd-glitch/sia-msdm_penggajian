@@ -40,6 +40,7 @@ function q($sql, array $p = []) {
     }
     mysqli_stmt_execute($st);
     $res = mysqli_stmt_get_result($st);
+    mysqli_stmt_close($st);
     return $res === false ? true : $res;
 }
 function rows($sql, array $p = []) { return mysqli_fetch_all(q($sql, $p), MYSQLI_ASSOC); }
@@ -92,18 +93,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !hash_equals($_SESSION['csrf'] ?? '
     kembali($halaman, 'Sesi form kedaluwarsa, silakan ulangi.', 'danger');
 }
 
-// ---------- Penyesuaian database otomatis (sekali jalan) ----------
-function kolom($tabel, $kolom) { return mysqli_fetch_assoc(q("SHOW COLUMNS FROM $tabel LIKE '$kolom'")); }
-if (!kolom('detail_gaji', 'manual'))      q("ALTER TABLE detail_gaji ADD COLUMN manual TINYINT(1) NOT NULL DEFAULT 0");
-if (!kolom('jurnal_gaji', 'keterangan'))  q("ALTER TABLE jurnal_gaji ADD COLUMN keterangan VARCHAR(255) DEFAULT NULL");
-if (!kolom('jurnal_gaji', 'total_debit'))  q("ALTER TABLE jurnal_gaji ADD COLUMN total_debit DOUBLE NOT NULL DEFAULT 0");
-if (!kolom('jurnal_gaji', 'total_kredit')) q("ALTER TABLE jurnal_gaji ADD COLUMN total_kredit DOUBLE NOT NULL DEFAULT 0");
-if (str_starts_with(kolom('absensi', 'status_kehadiran')['Type'], 'enum')) q("ALTER TABLE absensi MODIFY status_kehadiran VARCHAR(20) NOT NULL DEFAULT 'Hadir'");
-if (val("SELECT COUNT(*) FROM jabatan") == 0) {
-    q("INSERT INTO jabatan (nama_jabatan, departemen) VALUES
-        ('Manajer Produksi','Produksi'), ('Supervisor QC','QC'), ('Operator Mesin','Produksi'), ('Operator Produksi','Produksi'),
-        ('Staf Gudang','Gudang & Logistik'), ('Staf Akuntansi','Akuntansi & Keuangan'), ('Staf MSDM','MSDM & Umum')");
+// ---------- Pemeriksaan skema database (cukup sekali per sesi) ----------
+// Pemeriksaan DDL yang dilakukan di setiap halaman menambah latensi database.
+// Flag sesi menjaga agar SHOW COLUMNS dan ALTER TABLE tidak dipanggil berulang
+// pada setiap navigasi pengguna.
+if (empty($_SESSION['_sia_schema_checked'])) {
+    function kolom($tabel, $kolom) {
+        return mysqli_fetch_assoc(q("SHOW COLUMNS FROM $tabel LIKE '$kolom'"));
+    }
+    if (!kolom('detail_gaji', 'manual'))       q("ALTER TABLE detail_gaji ADD COLUMN manual TINYINT(1) NOT NULL DEFAULT 0");
+    if (!kolom('jurnal_gaji', 'keterangan'))   q("ALTER TABLE jurnal_gaji ADD COLUMN keterangan VARCHAR(255) DEFAULT NULL");
+    if (!kolom('jurnal_gaji', 'total_debit'))  q("ALTER TABLE jurnal_gaji ADD COLUMN total_debit DOUBLE NOT NULL DEFAULT 0");
+    if (!kolom('jurnal_gaji', 'total_kredit')) q("ALTER TABLE jurnal_gaji ADD COLUMN total_kredit DOUBLE NOT NULL DEFAULT 0");
+    $kolomAbsensi = kolom('absensi', 'status_kehadiran');
+    if ($kolomAbsensi && str_starts_with($kolomAbsensi['Type'], 'enum')) {
+        q("ALTER TABLE absensi MODIFY status_kehadiran VARCHAR(20) NOT NULL DEFAULT 'Hadir'");
+    }
+    if (val("SELECT COUNT(*) FROM jabatan") == 0) {
+        q("INSERT INTO jabatan (nama_jabatan, departemen) VALUES
+            ('Manajer Produksi','Produksi'), ('Supervisor QC','QC'), ('Operator Mesin','Produksi'), ('Operator Produksi','Produksi'),
+            ('Staf Gudang','Gudang & Logistik'), ('Staf Akuntansi','Akuntansi & Keuangan'), ('Staf MSDM','MSDM & Umum')");
+    }
+    $_SESSION['_sia_schema_checked'] = 1;
 }
-
 require_once __DIR__ . '/aturan.php';
 require_once __DIR__ . '/gaji.php';
